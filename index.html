@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Quiz with Counter</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="quiz-container">
+    <h1>Rialo Quiz</h1>
+
+    <div id="quiz"></div>
+
+    <div class="controls">
+      <button id="checkBtn">Submit Quiz</button>
+      <p id="result"></p>
+      <p id="counterDisplay"></p> <!-- starts empty -->
+    </div>
+  </div>
+  <script src="script.js"></script>
+</body>
+</html>
+body {
+  font-family: Arial, sans-serif;
+  background: #f4f4f9;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+}
+
+.quiz-container {
+  background: white;
+  padding: 20px;
+  border-radius: 12px;
+  box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+  width: 400px;
+}
+
+h1 {
+  text-align: center;
+}
+
+.controls {
+  margin-top: 20px;
+  text-align: center;
+}
+
+button {
+  background: #0070f3;
+  color: white;
+  border: none;
+  padding: 10px 15px;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #005bb5;
+}
+const quizData = [
+  {
+    question: "What does Rialo aim to simplify?",
+    options: ["Blockchain trading", "Agent economy", "Social media", "Cloud storage"],
+    answer: "Agent economy"
+  },
+  {
+    question: "Which feature helps ensure Rialo is safe?",
+    options: ["Decentralized exchanges", "AI moderation", "Verification system", "Encrypted wallets"],
+    answer: "Verification system"
+  },
+  {
+    question: "Rialo was introduced to make agents more:",
+    options: ["Complex", "Accessible", "Expensive", "Centralized"],
+    answer: "Accessible"
+  },
+  {
+    question: "Which platform is Rialo focusing on?",
+    options: ["Gaming", "Agent marketplace", "Video streaming", "Messaging"],
+    answer: "Agent marketplace"
+  }
+];
+
+const quizEl = document.getElementById("quiz");
+const checkBtn = document.getElementById("checkBtn");
+const resultText = document.getElementById("result");
+const counterDisplay = document.getElementById("counterDisplay");
+
+function loadQuiz() {
+  quizEl.innerHTML = "";
+  quizData.forEach((q, index) => {
+    const div = document.createElement("div");
+    div.classList.add("question-block");
+    div.innerHTML = `
+      <p><b>${index + 1}. ${q.question}</b></p>
+      ${q.options.map(opt => `
+        <label>
+          <input type="radio" name="q${index}" value="${opt}"> ${opt}
+        </label><br>
+      `).join("")}
+    `;
+    quizEl.appendChild(div);
+  });
+}
+
+function checkAnswers() {
+  let score = 0;
+  quizData.forEach((q, index) => {
+    const selected = document.querySelector(`input[name="q${index}"]:checked`);
+    if (selected && selected.value === q.answer) {
+      score++;
+    }
+  });
+  return score;
+}
+
+async function updateCounter() {
+  const res = await fetch("/api/counter", { method: "POST" });
+  const data = await res.json();
+  counterDisplay.textContent = `Total participants: ${data.count}`;
+}
+
+checkBtn.onclick = async () => {
+  const score = checkAnswers();
+  resultText.textContent = `You scored ${score} / ${quizData.length}`;
+  await updateCounter(); // only show after submit
+};
+
+window.onload = loadQuiz;
+let submissions = 0; // resets if redeployed
+
+export default function handler(req, res) {
+  if (req.method === "POST") {
+    submissions++;
+    res.status(200).json({ count: submissions });
+  } else {
+    res.status(405).end(); // Method Not Allowed
+  }
+}
+
